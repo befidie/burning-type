@@ -6,7 +6,7 @@ Mode: product
 
 Burning Type ports the burning-text effect analysed from the Instagram reference video (`FDown.vn_Instagram_Video_Downloader_fc3a.mp4`) into a standalone Toolcraft product.
 
-Active change: burning-type-image-source
+Active change: burning-type-saved-defaults
 
 ## Decisions
 
@@ -88,6 +88,16 @@ Active change: burning-type-image-source
 - User-visible result: A Burn from selector (Text / Image); Image shows a runtime FileDrop upload (with 90°/flip actions), Mask from (Alpha / Light / Dark) and Image size; the uploaded logo becomes the 1-bit burning mask in preview, PNG and video export.
 - Verification: `npm run test:feature` for source.mode, source.image, source.image-mask, source.image-scale, text.content, text.typography and persistence.reload, product Vitest acceptance tests, then the protected delivery gate. Export/appearance/canvas browser tests that inspect decoded video now live directly in their domain spec files (the shared export module keeps fixtures only).
 - Risks: Export reuses the bitmap decoded for the live preview and reports an error if an export starts before the upload finished decoding. `test:feature` selected for export rows alone can report Playwright-authority findings on direct `inspectToolcraftVideoDownload` calls depending on which specs are selected together (the full product spec set passes the same check).
+
+### Change 3 - Saved app defaults
+
+- Entry type: focused
+- Change ID: burning-type-saved-defaults
+- Request: "Tôi muốn set setting này làm setting default của toolcraft" (with `burning-type-settings.json` exported from the app)
+- Changed owner: `src/app/app-defaults.json` (version-1 source defaults: values + 1080² finite canvas), `src/app/app-schema.test.ts`, `e2e/product-burning-support.ts`.
+- User-visible result: A fresh workspace and Reset start from "befidie / ERA®26" in Krona One with the user's flame, wind, ember and appearance values; `canvas.renderScale` (runtime-owned, already 2) and `canvas.workspaceBackground` (not default-owned, already Dots) were left to the runtime.
+- Verification: Defaults validated with the app's own `validateAppDefaults`; product Vitest suite and all product/persistence Playwright specs passed. Browser proofs import the authored reference composition through the real Import Settings action so reference parity no longer depends on saved defaults.
+- Risks: None beyond the earlier entries.
 
 ## Evidence
 

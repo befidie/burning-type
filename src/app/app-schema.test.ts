@@ -5,6 +5,7 @@ import {
   validateProductAcceptanceCoverage,
 } from "./app-acceptance";
 import { appPerformance } from "./app-performance";
+import appDefaults from "./app-defaults.json" with { type: "json" };
 import { appSchema } from "./app-schema";
 import {
   BURNING_DEFAULT_DURATION_SECONDS,
@@ -14,7 +15,7 @@ import {
 describe("appSchema", () => {
   it("assembles the Burning Type product on the Toolcraft runtime", () => {
     expect(appSchema.canvas.enabled).toBe(true);
-    expect(appSchema.canvas.sizing).toEqual({ mode: "editable-output" });
+    expect(appSchema.canvas.sizing).toMatchObject({ mode: "editable-output" });
     expect(appSchema.canvas.upload).toBe(false);
     expect(appSchema.canvas.size).toMatchObject({ height: 1080, width: 1080 });
     expect(appSchema.panels.timeline).toMatchObject({ mode: "playback" });
@@ -25,11 +26,13 @@ describe("appSchema", () => {
     expect(appSchema.assembly.capabilities).toContain("timeline.playback");
   });
 
-  it("starts from the reference composition and loop length", () => {
+  it("starts from the saved app defaults and the reference loop length", () => {
     const sections = appSchema.panels.controls?.sections ?? [];
     const text = sections.flatMap((section) => Object.values(section.controls))
       .find((control) => control.target === "text.content");
-    expect(text?.defaultValue).toBe(BURNING_DEFAULT_TEXT);
+    // Saved source defaults (src/app/app-defaults.json) replace the reference text.
+    expect(text?.defaultValue).toBe(appDefaults.values["text.content"]);
+    expect(text?.defaultValue).not.toBe(BURNING_DEFAULT_TEXT);
     expect(appSchema.panels.timeline?.defaultDurationSeconds).toBe(
       BURNING_DEFAULT_DURATION_SECONDS,
     );

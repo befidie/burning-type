@@ -1,1 +1,56 @@
-null
+{
+  "version": 1,
+  "appId": "burning-type",
+  "values": {
+    "export.includeBackground": true,
+    "appearance.background": "#0B0B0B",
+    "source.mode": "text",
+    "text.content": "befidie\nERA\u00ae26",
+    "text.typography": {
+      "color": "#D8D8D8",
+      "fontId": "krona-one",
+      "fontSize": 120,
+      "fontWeight": "400",
+      "letterSpacing": "tightest",
+      "lineHeight": "none",
+      "opacity": 100,
+      "textCase": "uppercase"
+    },
+    "source.imageMask": "alpha",
+    "source.imageScale": 0.6,
+    "text.positionY": 0.505,
+    "fire.amount": 0.17,
+    "fire.height": 0.41,
+    "fire.base": 0.38,
+    "fire.scale": 10.8,
+    "fire.turbulence": 0.13,
+    "fire.softness": 0.159,
+    "fire.seed": 7,
+    "motion.windAngle": 24,
+    "motion.bend": 0.115,
+    "motion.speed": 0.65,
+    "embers.amount": 0.48,
+    "appearance.fireColor": "#D8D8D8",
+    "appearance.blend": "xor",
+    "appearance.protect": 0.13,
+    "appearance.grain": 0.15,
+    "export.image.format": "png",
+    "export.image.resolution": "4k",
+    "export.video.format": "mp4",
+    "export.video.resolution": "current",
+    "canvas.aspectRatio": {
+      "height": 1,
+      "mode": "preset",
+      "value": "1:1",
+      "width": 1
+    }
+  },
+  "canvas": {
+    "mode": "finite",
+    "size": {
+      "height": 1080,
+      "unit": "px",
+      "width": 1080
+    }
+  }
+}

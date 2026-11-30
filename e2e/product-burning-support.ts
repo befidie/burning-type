@@ -4,6 +4,7 @@ import { deflateSync, inflateSync } from "node:zlib";
 
 import type { Download, Locator, Page } from "@playwright/test";
 
+import * as burningSections from "../src/app/burning/burning-controls";
 import { createToolcraftVideoFrameSchedule } from "../src/toolcraft/runtime/export/video-frame-schedule";
 import { createToolcraftBrowserProofSession } from "./browser-proof-session";
 import { expectToolcraftProductObservableToChange } from "./product-observable-helpers";
@@ -74,10 +75,55 @@ export async function openBurningType(
   const session = await createToolcraftBrowserProofSession(page);
   await waitForBurningReady(page);
   await pausePlayback(page);
+  await useReferenceComposition(page);
   if (light === "scale") await useUnitRenderScale(page);
   else if (light) await useLightFixture(page);
   await setTimelineFraction(page, fraction);
   return session;
+}
+
+type AuthoredSection = Readonly<{ controls?: Readonly<Record<string, Readonly<{ defaultValue?: unknown; target?: string }>>> }>;
+
+/** Authored control defaults: the reference composition, independent of saved app defaults. */
+function referenceValues(): Record<string, unknown> {
+  const values: Record<string, unknown> = {};
+  for (const section of Object.values(burningSections) as AuthoredSection[]) {
+    for (const control of Object.values(section.controls ?? {})) {
+      if (control.target && control.defaultValue !== undefined) values[control.target] = control.defaultValue;
+    }
+  }
+  return values;
+}
+
+/**
+ * Imports the reference composition through the real Import Settings action, so product
+ * proofs keep measuring the reference look whatever `src/app/app-defaults.json` holds.
+ */
+export async function useReferenceComposition(page: Page): Promise<void> {
+  const values = referenceValues();
+  const payload = {
+    appId: "burning-type",
+    attachments: [],
+    canvas: {
+      aspectRatio: { height: 1, mode: "preset", value: "1:1", width: 1 },
+      mode: "finite",
+      size: { height: 1080, unit: "px", width: 1080 },
+    },
+    exportedAt: new Date(0).toISOString(),
+    source: "toolcraft-settings",
+    timeline: { currentTimeSeconds: 0, durationSeconds: 10, expanded: false, isLooping: true, isPlaying: false },
+    values,
+    version: 3,
+  };
+  const chooser = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Import Settings", exact: true }).click();
+  await (await chooser).setFiles({
+    buffer: Buffer.from(JSON.stringify(payload)),
+    mimeType: "application/json",
+    name: "reference-settings.json",
+  });
+  await expect(page.locator("textarea").first()).toHaveValue(String(values["text.content"]));
+  await waitForBurningReady(page);
 }
 
 /** Resolution scale 1 through the real Setup slider, keeping the authored 1080² layout. */
