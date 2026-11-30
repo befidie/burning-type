@@ -1,0 +1,339 @@
+{
+  "changeMetric": "max-yuva-diff-v1",
+  "contactSheet": {
+    "columns": 5,
+    "height": 2400,
+    "path": "src/app/reference-studies/motion-v1-39bf95cde0ccb8b5e4070f6c759ce52d7e8b40326f5467857c91f252ad66f47f/contact-sheet.png",
+    "rows": 5,
+    "sha256": "8a9887b2b22d9499e5e4a001485f4f01cf5430c642ade8abcd91daee3ff0c940",
+    "width": 2400
+  },
+  "decodedFrameCount": 300,
+  "detectedEvents": [
+    {
+      "afterFrameId": "source-frame:277",
+      "beforeFrameId": "source-frame:275",
+      "eventId": "motion-event:change:275-276-277",
+      "kind": "change",
+      "peakFrameId": "source-frame:276",
+      "score": 0.018078627450980392,
+      "windowFrameIds": [
+        "source-frame:275",
+        "source-frame:276",
+        "source-frame:277"
+      ]
+    }
+  ],
+  "durationSeconds": 10,
+  "evidenceVersion": 1,
+  "ffmpegVersion": "ffmpeg 7.1",
+  "ffprobeVersion": "ffprobe 6.1",
+  "focusWindows": [],
+  "height": 720,
+  "maximumSourceFrameGapSeconds": 0.033334000000000086,
+  "nominalFrameRate": 30,
+  "overviewFrameIds": [
+    "source-frame:245",
+    "source-frame:247",
+    "source-frame:250",
+    "source-frame:253",
+    "source-frame:255",
+    "source-frame:257",
+    "source-frame:260",
+    "source-frame:262",
+    "source-frame:265",
+    "source-frame:268",
+    "source-frame:270",
+    "source-frame:272",
+    "source-frame:275",
+    "source-frame:277",
+    "source-frame:280",
+    "source-frame:283",
+    "source-frame:285",
+    "source-frame:287",
+    "source-frame:290",
+    "source-frame:292",
+    "source-frame:295",
+    "source-frame:298"
+  ],
+  "overviewTargetFps": 12,
+  "reviewPartition": {
+    "count": 2,
+    "groupId": "motion-group-v1-934a316e187d75056a49fc52ac890d75de4089185464da19354ce938f424692d",
+    "index": 1,
+    "planSha256": "d7c8d0b394ea45d254bd3118044c4c3400226c3ff9acc4739d9cae033cb9b9c9",
+    "scope": {
+      "endSeconds": 10,
+      "startSeconds": 0
+    }
+  },
+  "reviewedFrames": [
+    {
+      "cell": {
+        "column": 0,
+        "row": 0
+      },
+      "frameId": "source-frame:245",
+      "sourceFrameIndex": 245,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=245",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 8.166667
+    },
+    {
+      "cell": {
+        "column": 1,
+        "row": 0
+      },
+      "frameId": "source-frame:247",
+      "sourceFrameIndex": 247,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=247",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 8.233333
+    },
+    {
+      "cell": {
+        "column": 2,
+        "row": 0
+      },
+      "frameId": "source-frame:250",
+      "sourceFrameIndex": 250,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=250",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 8.333333
+    },
+    {
+      "cell": {
+        "column": 3,
+        "row": 0
+      },
+      "frameId": "source-frame:253",
+      "sourceFrameIndex": 253,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=253",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 8.433333
+    },
+    {
+      "cell": {
+        "column": 4,
+        "row": 0
+      },
+      "frameId": "source-frame:255",
+      "sourceFrameIndex": 255,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=255",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 8.5
+    },
+    {
+      "cell": {
+        "column": 0,
+        "row": 1
+      },
+      "frameId": "source-frame:257",
+      "sourceFrameIndex": 257,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=257",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 8.566667
+    },
+    {
+      "cell": {
+        "column": 1,
+        "row": 1
+      },
+      "frameId": "source-frame:260",
+      "sourceFrameIndex": 260,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=260",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 8.666667
+    },
+    {
+      "cell": {
+        "column": 2,
+        "row": 1
+      },
+      "frameId": "source-frame:262",
+      "sourceFrameIndex": 262,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=262",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 8.733333
+    },
+    {
+      "cell": {
+        "column": 3,
+        "row": 1
+      },
+      "frameId": "source-frame:265",
+      "sourceFrameIndex": 265,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=265",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 8.833333
+    },
+    {
+      "cell": {
+        "column": 4,
+        "row": 1
+      },
+      "frameId": "source-frame:268",
+      "sourceFrameIndex": 268,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=268",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 8.933333
+    },
+    {
+      "cell": {
+        "column": 0,
+        "row": 2
+      },
+      "frameId": "source-frame:270",
+      "sourceFrameIndex": 270,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=270",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 9
+    },
+    {
+      "cell": {
+        "column": 1,
+        "row": 2
+      },
+      "frameId": "source-frame:272",
+      "sourceFrameIndex": 272,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=272",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 9.066667
+    },
+    {
+      "cell": {
+        "column": 2,
+        "row": 2
+      },
+      "frameId": "source-frame:275",
+      "sourceFrameIndex": 275,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=275",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 9.166667
+    },
+    {
+      "cell": {
+        "column": 3,
+        "row": 2
+      },
+      "frameId": "source-frame:276",
+      "sourceFrameIndex": 276,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=276",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 9.2
+    },
+    {
+      "cell": {
+        "column": 4,
+        "row": 2
+      },
+      "frameId": "source-frame:277",
+      "sourceFrameIndex": 277,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=277",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 9.233333
+    },
+    {
+      "cell": {
+        "column": 0,
+        "row": 3
+      },
+      "frameId": "source-frame:280",
+      "sourceFrameIndex": 280,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=280",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 9.333333
+    },
+    {
+      "cell": {
+        "column": 1,
+        "row": 3
+      },
+      "frameId": "source-frame:283",
+      "sourceFrameIndex": 283,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=283",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 9.433333
+    },
+    {
+      "cell": {
+        "column": 2,
+        "row": 3
+      },
+      "frameId": "source-frame:285",
+      "sourceFrameIndex": 285,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=285",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 9.5
+    },
+    {
+      "cell": {
+        "column": 3,
+        "row": 3
+      },
+      "frameId": "source-frame:287",
+      "sourceFrameIndex": 287,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=287",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 9.566667
+    },
+    {
+      "cell": {
+        "column": 4,
+        "row": 3
+      },
+      "frameId": "source-frame:290",
+      "sourceFrameIndex": 290,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=290",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 9.666667
+    },
+    {
+      "cell": {
+        "column": 0,
+        "row": 4
+      },
+      "frameId": "source-frame:292",
+      "sourceFrameIndex": 292,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=292",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 9.733333
+    },
+    {
+      "cell": {
+        "column": 1,
+        "row": 4
+      },
+      "frameId": "source-frame:295",
+      "sourceFrameIndex": 295,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=295",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 9.833333
+    },
+    {
+      "cell": {
+        "column": 2,
+        "row": 4
+      },
+      "frameId": "source-frame:298",
+      "sourceFrameIndex": 298,
+      "sourceLocator": "/Users/befidie/Downloads/FDown.vn_Instagram_Video_Downloader_fc3a.mp4#frame=298",
+      "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+      "timeSeconds": 9.933333
+    }
+  ],
+  "scannedFrameCount": 300,
+  "segment": {
+    "endSeconds": 10,
+    "startSeconds": 8.116667
+  },
+  "sourceBasename": "FDown.vn_Instagram_Video_Downloader_fc3a.mp4",
+  "sourceKind": "video",
+  "sourceSha256": "ddded9c837d4fbe3bd32b63030b0b716734040f1d8e33591c895a2b00d2b7081",
+  "studyId": "motion-v1-39bf95cde0ccb8b5e4070f6c759ce52d7e8b40326f5467857c91f252ad66f47f",
+  "timing": {
+    "authority": "decoded-timestamps"
+  },
+  "timingMode": "seconds",
+  "width": 720
+}

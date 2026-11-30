@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "title": "Burning Type",
+  "asset": "public/toolcraft/cover.png",
+  "generation": {
+    "kind": "app-composition",
+    "source": "src/app/app-composition.tsx",
+    "state": "app-cover-state.json",
+    "description": "Actual app result: default HIGH RISK / NO REWARD composition at aspect 16:9 (1920x1080), timeline paused at 0 s, exported through Export PNG at 2K (2048x1152); no editor UI."
+  }
+}

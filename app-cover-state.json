@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "description": "Schema defaults with these runtime changes applied through the real UI before Export PNG.",
+  "canvas": { "aspectRatio": "16:9", "size": { "height": 1080, "width": 1920 } },
+  "timeline": { "currentTimeSeconds": 0, "isPlaying": false },
+  "values": { "export.image.format": "png", "export.image.resolution": "2k" }
+}
