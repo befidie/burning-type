@@ -14,6 +14,11 @@
  * fields are blended, and the letters follow the blended distance field with melt noise in the
  * middle of the change; at both ends the crisp masks are used unchanged.
  *
+ * Burn into fire (uDissolve, uDissolveReach): the letter mask is extruded along the wind by a
+ * moving flame-like noise (tongues grow out of the letter tops) and eroded where the letters
+ * face the flames, so letters and flames read as one burning shape. The noise uses the same
+ * t / t - L blend as the flames, so the loop stays seamless.
+ *
  * Output is a premultiplied transparent foreground; the runtime owns the background.
  * The loop is seamless: the flame field is evaluated at time t and t - L and blended
  * with a variance-preserving quarter-circle weight, so progress 0 and 1 are identical.
@@ -36,6 +41,7 @@ uniform sampler2D uMaskB;
 uniform sampler2D uHeatB;
 uniform sampler2D uSdf;
 uniform float uMorphOn, uMorph, uPulse, uMelt;
+uniform float uDissolve, uDissolveReach, uFireHeight;
 uniform vec2 uRes;
 uniform float uProgress, uLoopLength;
 uniform float uAmount, uWarp, uScale, uAngle, uBend, uEmbers, uSoft, uSeed, uGrain, uProtect, uBlend;
@@ -113,6 +119,27 @@ float flameField(float t) {
   return max(v, ember);
 }
 
+/** Letter coverage before thresholding, following the morph blend when Morph is on. */
+float maskAt(vec2 p) {
+  float a = texture2D(uMask, p).r;
+  if (uMorphOn < 0.5) return a;
+  return mix(a, texture2D(uMaskB, p).r, uMorph);
+}
+
+/** Letter-melt noise: x = thin rising ridges (tongues), y = streaks (burn holes). */
+vec2 meltNoise(float t) {
+  float aspect = uRes.x / uRes.y;
+  vec2 st = vec2(uv.x * aspect, uv.y);
+  vec2 Wd = vec2(sin(uAngle), cos(uAngle));
+  vec2 Wp = vec2(Wd.y, -Wd.x);
+  vec2 fc = vec2(dot(st, Wp), dot(st, Wd)) + vec2(uSeed * 2.31, uSeed * 0.77);
+  vec2 q = fc * uScale * vec2(1.8, 0.6) - vec2(0.0, t * 1.6);
+  vec2 w = vec2(fbm3(q * 0.7 + vec2(3.1, -t * 0.7)), fbm3(q * 0.7 + vec2(9.4, -t * 0.9))) - 0.5;
+  float ridge = 1.0 - abs(2.0 * fbm3(q + w * 1.6) - 1.0);
+  float streak = fbm3(q * vec2(1.7, 1.3) + vec2(4.2, -t * 0.5) + w);
+  return vec2(ridge, streak);
+}
+
 void main() {
   float t = uProgress * uLoopLength;
   float theta = uProgress * 1.5707963;
@@ -131,6 +158,25 @@ void main() {
     float px = 0.6 / max(uRes.y, 1.0) * 1024.0 / 128.0;
     float shaped = smoothstep(-px, px, d);
     txt = mix(crisp, shaped, smoothstep(0.0, 0.35, uPulse));
+  }
+
+  if (uDissolve > 0.001) {
+    // Seamless, variance-normalised melt noise (same loop blend as the flames).
+    float c = cos(theta), s = sin(theta);
+    vec2 mn = (meltNoise(t) * c + meltNoise(t - uLoopLength) * s - 0.5 * (c + s)) / sqrt(c * c + s * s) + 0.5;
+    float aspect = uRes.x / uRes.y;
+    vec2 up = normalize(vec2(sin(uAngle) / aspect, cos(uAngle)));
+    float reach = uDissolveReach * 0.2;
+    // Tongues: the wind-smeared source field (heat.g falls off linearly above the letter tops
+    // over Height) is cut at a noise-driven length, so thin ridges grow out of the tops.
+    float tongueLength = uDissolve * reach * smoothstep(0.76, 0.98, mn.x);
+    float g = heatAt(uv).g;
+    float edgeG = 1.0 - tongueLength / max(uFireHeight, 0.05);
+    float tongue = smoothstep(edgeG - 0.004, edgeG + 0.004, g) * step(0.0005, tongueLength);
+    // Burn holes: streaks eat into the strokes just below the letter tops.
+    float topBand = 1.0 - smoothstep(0.3, 0.7, maskAt(uv + up * reach * 0.3));
+    float eat = topBand * smoothstep(1.0 - uDissolve * 0.35, 1.03 - uDissolve * 0.35, mn.y);
+    txt = max(txt * (1.0 - eat), tongue * (1.0 - eat));
   }
 
   vec3 color;

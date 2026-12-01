@@ -57,6 +57,8 @@ const productRows: ReadonlyArray<readonly [string, string, unknown]> = [
   ["embers.amount", "embers.amount", 1],
   ["appearance.protect", "appearance.protect", 0.1],
   ["appearance.grain", "appearance.grain", 0.1],
+  ["dissolve.amount", "dissolve.amount", 0.7],
+  ["dissolve.reach", "dissolve.reach", 0.9],
   ["morph.hold", "morph.hold", 0.8],
   ["morph.melt", "morph.melt", 0.9],
   ["morph.image-scale", "morph.imageScale", 0.3],

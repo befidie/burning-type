@@ -387,6 +387,18 @@ export const appAcceptance: readonly ToolcraftComponentAcceptance[] = [
   }),
   sliderRow("motion.bend", "motion.bend", "Tip bend", "Tip bend changes the downwind curl of flame tips."),
   sliderRow("motion.speed", "motion.speed", "Speed", "Speed changes the flame phase reached at the paused time."),
+  sliderRow("dissolve.amount", "dissolve.amount", "Burn into fire Amount", "Amount melts the letter tops into flame tongues and burns holes near their tops."),
+  row({
+    componentType: "slider",
+    evidence: "rendered-pixels",
+    expectedObservable: "With the letters melting, Reach changes how far the melted tongues stretch into the flames.",
+    fixture: "default composition with Burn into fire Amount raised, playback paused",
+    id: "dissolve.reach",
+    kind: "control",
+    target: "dissolve.reach",
+    test: "Burn into fire Reach slider changes burning output",
+    userAction: "Raise Amount, then drag Reach and compare canvas pixels.",
+  }),
   sliderRow("embers.amount", "embers.amount", "Amount", "Ember amount changes the count of detached fragments above the flames."),
   row({
     componentType: "color",

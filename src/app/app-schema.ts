@@ -10,6 +10,7 @@ import appDefaults from "./app-defaults.json" with { type: "json" };
 import { appIdentity } from "./app-identity";
 import {
   backgroundSection,
+  dissolveSection,
   embersSection,
   fireLookSection,
   flamesSection,
@@ -46,6 +47,7 @@ export const appSchema = defineToolcraft({
           placementSection,
           flamesSection,
           windSection,
+          dissolveSection,
           embersSection,
           fireLookSection,
           backgroundSection,

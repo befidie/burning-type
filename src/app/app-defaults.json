@@ -43,7 +43,9 @@
       "mode": "preset",
       "value": "1:1",
       "width": 1
-    }
+    },
+    "dissolve.amount": 0.45,
+    "dissolve.reach": 0.45
   },
   "canvas": {
     "mode": "finite",

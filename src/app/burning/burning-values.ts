@@ -34,6 +34,11 @@ export type BurningSettings = Readonly<{
     grain: number;
     protect: number;
   }>;
+  /** Continuous melt of the letters into the flames (0 = crisp letters). */
+  dissolve: Readonly<{
+    amount: number;
+    reach: number;
+  }>;
   embers: number;
   morph: Readonly<{
     hold: number;
@@ -116,6 +121,10 @@ export function readBurningSettings(
       fireColor: readString(values["appearance.fireColor"], BURNING_DEFAULT_FOREGROUND),
       grain: readNumber(values["appearance.grain"], 0.02),
       protect: readNumber(values["appearance.protect"], 0.8),
+    },
+    dissolve: {
+      amount: readNumber(values["dissolve.amount"], 0),
+      reach: readNumber(values["dissolve.reach"], 0.4),
     },
     embers: readNumber(values["embers.amount"], 0.62),
     morph: {

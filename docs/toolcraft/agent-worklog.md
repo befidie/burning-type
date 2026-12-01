@@ -6,7 +6,7 @@ Mode: product
 
 Burning Type ports the burning-text effect analysed from the Instagram reference video (`FDown.vn_Instagram_Video_Downloader_fc3a.mp4`) into a standalone Toolcraft product.
 
-Active change: burning-type-morph
+Active change: burning-type-burn-into-fire
 
 ## Decisions
 
@@ -108,6 +108,16 @@ Active change: burning-type-morph
 - User-visible result: Morph to Off / Text / Image; Morph text (Source typography) or Morph image (upload with 90°/flip, Mask from, Image size); Hold (rest on each shape) and Melt (ragged edge plus flame flare during the change). The loop goes source → target → source with a raised-cosine weight, so it stays seamless; flames follow the blended flame fields, letters follow the blended distance field, and both ends show the crisp masks unchanged. Preview, PNG and video export share the same pass.
 - Verification: product Vitest (morph rows, seamless weight, distance field); `npm run test:feature` for morph.mode, morph.text, morph.image, morph.image-mask, morph.image-scale, morph.hold and morph.melt (7 passed, includes a PNG export comparison); full product browser regression.
 - Risks: The distance field is built at the 1024 px heat resolution, so mid-morph letter edges are softer than the crisp ends; turning Morph on rebuilds a second mask and two distance transforms once per source change.
+
+### Change 5 - Burn into fire
+
+- Entry type: focused
+- Change ID: burning-type-burn-into-fire
+- Request: "Tôi muốn khi cháy thì chữ bị morph effect blend vào lửa effect luôn chứ không phải transition morph." — keep the transition Morph and add a continuous melt of the letters into the flames.
+- Changed owner: Burn Into Fire section (`dissolve.amount`, `dissolve.reach`) in `burning-controls.ts`/inventory/values, `burning-shader.ts` (letter melt), `burning-gl.ts` uniforms, pipeline uniform targets, acceptance rows, `e2e/product-dissolve.spec.ts`, `app-defaults.json` (Amount 0.45, Reach 0.45 for the saved default).
+- User-visible result: Letter tops grow thin flame tongues cut from the wind-smeared flame source and get streaky burn holes, driven by the same seamless t / t − L noise blend as the flames, so letters and flames read as one burning shape that changes every frame. Works with images and with Morph (it follows the morph blend). Authored default Amount 0 keeps the reference look.
+- Verification: product Vitest; `npm run test:feature` for dissolve.amount, dissolve.reach, morph.mode, text.content (10 passed); visual frames of the saved and reference compositions.
+- Risks: High Amount with large Reach can make the top line hard to read; the lower share of the text block excluded by Flame base does not melt.
 
 ## Evidence
 

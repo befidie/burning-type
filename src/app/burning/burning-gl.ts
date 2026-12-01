@@ -21,7 +21,7 @@ const UNIFORMS = [
   "uMask", "uHeat", "uRes", "uProgress", "uLoopLength", "uAmount", "uWarp", "uScale",
   "uAngle", "uBend", "uEmbers", "uSoft", "uSeed", "uGrain", "uProtect", "uBlend",
   "uTextColor", "uFireColor", "uTextAlpha", "uMaskB", "uHeatB", "uSdf", "uMorphOn", "uMorph",
-  "uPulse", "uMelt",
+  "uPulse", "uMelt", "uDissolve", "uDissolveReach", "uFireHeight",
 ] as const;
 
 type UniformName = (typeof UNIFORMS)[number];
@@ -165,6 +165,9 @@ export class BurningGlRenderer {
     gl.uniform1f(u.uMorph, weight);
     gl.uniform1f(u.uPulse, Math.sin(Math.PI * weight));
     gl.uniform1f(u.uMelt, input.settings.morph.melt);
+    gl.uniform1f(u.uDissolve, input.settings.dissolve.amount);
+    gl.uniform1f(u.uDissolveReach, input.settings.dissolve.reach);
+    gl.uniform1f(u.uFireHeight, input.settings.fire.height);
 
     const location = gl.getAttribLocation(this.program, "p");
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);

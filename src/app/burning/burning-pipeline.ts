@@ -37,6 +37,8 @@ export const BURNING_SOURCE_DRAG_TARGETS = [
 export const BURNING_UNIFORM_DRAG_TARGETS = [
   "appearance.grain",
   "appearance.protect",
+  "dissolve.amount",
+  "dissolve.reach",
   "embers.amount",
   "fire.amount",
   "fire.scale",

@@ -405,6 +405,42 @@ export const windSection = {
   title: "Wind",
 } as const satisfies Section;
 
+export const dissolveSection = {
+  controls: {
+    amount: {
+      applicability: always,
+      defaultValue: 0,
+      description:
+        "Letters melt into the flames all the time: their tops are pulled up into flame tongues and eaten away by the same moving fire.",
+      label: "Amount",
+      max: 1,
+      min: 0,
+      sliderValueKind: "continuous",
+      step: 0.01,
+      target: "dissolve.amount",
+      type: "slider",
+      performanceReason: UNIFORM_REASON,
+      performanceRole: "responsiveness",
+    },
+    reach: {
+      applicability: always,
+      defaultValue: 0.4,
+      description: "How far the melting letters stretch into the flames, and how deep into the letters the burn eats.",
+      label: "Reach",
+      max: 1,
+      min: 0.05,
+      sliderValueKind: "continuous",
+      step: 0.01,
+      target: "dissolve.reach",
+      type: "slider",
+      performanceReason: UNIFORM_REASON,
+      performanceRole: "responsiveness",
+    },
+  },
+  id: "dissolve",
+  title: "Burn Into Fire",
+} as const satisfies Section;
+
 export const embersSection = {
   controls: {
     amount: {

@@ -86,6 +86,15 @@ export const appControlSectionInventory: readonly ToolcraftControlSectionInvento
     title: "Wind",
   },
   {
+    entity: "Letter melt",
+    entityId: "letter-melt",
+    finiteSelectors: [],
+    groupingReason: "Amount and reach together define how much and how far the letters melt into the flames.",
+    id: "dissolve",
+    targets: ["dissolve.amount", "dissolve.reach"],
+    title: "Burn Into Fire",
+  },
+  {
     entity: "Embers",
     entityId: "embers",
     finiteSelectors: [],
