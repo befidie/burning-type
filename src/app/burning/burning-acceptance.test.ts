@@ -8,7 +8,13 @@ import { appSchema } from "../app-schema";
 import { getBurningSceneBounds } from "./burning-export";
 import { burningRendererPipelineDescriptor } from "./burning-pipeline";
 import { getBurningSourceKey } from "./burning-source";
-import { readBurningSettings, type BurningSettings } from "./burning-values";
+import { BURNING_SDF_RANGE, buildBurningMorphDistanceField, type BurningHeatField } from "./burning-mask";
+import {
+  getBurningMorphTargetSettings,
+  getBurningMorphWeight,
+  readBurningSettings,
+  type BurningSettings,
+} from "./burning-values";
 
 const controls = (appSchema.panels.controls?.sections ?? []).flatMap((section) =>
   Object.values(section.controls),
@@ -51,7 +57,19 @@ const productRows: ReadonlyArray<readonly [string, string, unknown]> = [
   ["embers.amount", "embers.amount", 1],
   ["appearance.protect", "appearance.protect", 0.1],
   ["appearance.grain", "appearance.grain", 0.1],
+  ["morph.hold", "morph.hold", 0.8],
+  ["morph.melt", "morph.melt", 0.9],
+  ["morph.image-scale", "morph.imageScale", 0.3],
 ];
+
+/** Square heat field whose mask channel is set inside `inside(x, y)`. */
+function heatField(size: number, inside: (x: number, y: number) => boolean): BurningHeatField {
+  const pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) pixels[(y * size + x) * 4] = inside(x, y) ? 255 : 0;
+  }
+  return { columns: size, pixels, rows: size };
+}
 
 describe("Burning Type acceptance rows", () => {
   for (const [id, target, value] of productRows) {
@@ -85,6 +103,66 @@ describe("Burning Type acceptance rows", () => {
 
   it("acceptance: source.image-scale", () => {
     expectRendererConsumes("source.imageScale", 0.3);
+  });
+
+  it("acceptance: morph.mode", () => {
+    expect(controlFor("morph.mode").defaultValue).toBe("off");
+    const off = readBurningSettings(defaults() as never);
+    expect(getBurningMorphTargetSettings(off)).toBeNull();
+    const text = getBurningMorphTargetSettings(settingsWith("morph.mode", "text"));
+    expect(text?.source.mode).toBe("text");
+    expect(text?.text.content).toBe(controlFor("morph.text").defaultValue);
+    const image = getBurningMorphTargetSettings(settingsWith("morph.mode", "image"));
+    expect(image?.source.mode).toBe("image");
+    const scene = { height: 1080, width: 1080 };
+    expect(getBurningSourceKey(settingsWith("morph.mode", "text"), scene)).not.toBe(getBurningSourceKey(off, scene));
+    for (const target of ["morph.hold", "morph.melt"]) {
+      expect(controlFor(target).applicability).toMatchObject({ all: [{ notEquals: "off", target: "morph.mode" }] });
+    }
+  });
+
+  it("acceptance: morph.text", () => {
+    const settings = { ...defaults(), "morph.mode": "text", "morph.text": "ASH" };
+    expect(getBurningMorphTargetSettings(readBurningSettings(settings as never))?.text.content).toBe("ASH");
+    expect(controlFor("morph.text").applicability).toMatchObject({ all: [{ equals: "text", target: "morph.mode" }] });
+  });
+
+  it("acceptance: morph.image", () => {
+    expect(controlFor("morph.image")).toMatchObject({ assetKind: "image", target: "morph.image", type: "fileDrop" });
+    const settings = settingsWith("morph.mode", "image");
+    expect(getBurningSourceKey(settings, { height: 1080, width: 1080 }, null, null)).toContain("no-image");
+  });
+
+  it("acceptance: morph.image-mask", () => {
+    for (const mask of ["light", "dark", "alpha"] as const) {
+      const settings = readBurningSettings({ ...defaults(), "morph.imageMask": mask, "morph.mode": "image" } as never);
+      expect(getBurningMorphTargetSettings(settings)?.source.imageMask).toBe(mask);
+    }
+  });
+
+  it("morph weight is seamless, reaches the target mid-loop and honours Hold", () => {
+    for (const hold of [0, 0.4, 0.9]) {
+      expect(getBurningMorphWeight(0, hold)).toBeCloseTo(0, 6);
+      expect(getBurningMorphWeight(1, hold)).toBeCloseTo(0, 6);
+      expect(getBurningMorphWeight(0.5, hold)).toBeCloseTo(1, 6);
+    }
+    expect(getBurningMorphWeight(0.25, 0)).toBeCloseTo(0.5, 6);
+    expect(getBurningMorphWeight(0.15, 0.8)).toBe(0);
+    expect(getBurningMorphWeight(0.35, 0.8)).toBe(1);
+  });
+
+  it("morph distance field is signed around 128 for both shapes", () => {
+    const size = 64;
+    const square = heatField(size, (x, y) => x >= 16 && x < 48 && y >= 16 && y < 48);
+    const bar = heatField(size, (x) => x >= 28 && x < 36);
+    const field = buildBurningMorphDistanceField(square, bar);
+    const at = (x: number, y: number, channel: number) => field.pixels[(y * size + x) * 4 + channel];
+    expect(at(32, 32, 0)).toBeGreaterThan(128);
+    expect(at(2, 2, 0)).toBeLessThan(128);
+    expect(at(32, 2, 1)).toBeGreaterThan(128);
+    expect(at(2, 32, 1)).toBeLessThan(128);
+    const expected = Math.round((0.5 + (16 - 0.5) / (2 * BURNING_SDF_RANGE)) * 255);
+    expect(Math.abs(at(32, 32, 0) - expected)).toBeLessThanOrEqual(1);
   });
 
   it("acceptance: text.typography", () => {

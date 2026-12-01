@@ -6,7 +6,7 @@ Mode: product
 
 Burning Type ports the burning-text effect analysed from the Instagram reference video (`FDown.vn_Instagram_Video_Downloader_fc3a.mp4`) into a standalone Toolcraft product.
 
-Active change: burning-type-saved-defaults
+Active change: burning-type-morph
 
 ## Decisions
 
@@ -98,6 +98,16 @@ Active change: burning-type-saved-defaults
 - User-visible result: A fresh workspace and Reset start from "befidie / ERA®26" in Krona One with the user's flame, wind, ember and appearance values; `canvas.renderScale` (runtime-owned, already 2) and `canvas.workspaceBackground` (not default-owned, already Dots) were left to the runtime.
 - Verification: Defaults validated with the app's own `validateAppDefaults`; product Vitest suite and all product/persistence Playwright specs passed. Browser proofs import the authored reference composition through the real Import Settings action so reference parity no longer depends on saved defaults.
 - Risks: None beyond the earlier entries.
+
+### Change 4 - Morph into a second text or image
+
+- Entry type: focused
+- Change ID: burning-type-morph
+- Request: "Tôi muốn có thêm morph text hoặc image để có thể blend vào phần lửa" — chosen approach: the burning shape melts into a second text/image over the timeline loop and back.
+- Changed owner: Morph section (`burning-controls.ts`, inventory), `burning-values.ts` (morph settings, seamless weight), `burning-mask.ts` (signed distance fields), `burning-source.ts` (second shape), `burning-gl.ts` + `burning-shader.ts` (morph textures and blend), renderer/export wiring, pipeline targets, `morph.*` acceptance rows, `e2e/product-morph.spec.ts`.
+- User-visible result: Morph to Off / Text / Image; Morph text (Source typography) or Morph image (upload with 90°/flip, Mask from, Image size); Hold (rest on each shape) and Melt (ragged edge plus flame flare during the change). The loop goes source → target → source with a raised-cosine weight, so it stays seamless; flames follow the blended flame fields, letters follow the blended distance field, and both ends show the crisp masks unchanged. Preview, PNG and video export share the same pass.
+- Verification: product Vitest (morph rows, seamless weight, distance field); `npm run test:feature` for morph.mode, morph.text, morph.image, morph.image-mask, morph.image-scale, morph.hold and morph.melt (7 passed, includes a PNG export comparison); full product browser regression.
+- Risks: The distance field is built at the 1024 px heat resolution, so mid-morph letter edges are softer than the crisp ends; turning Morph on rebuilds a second mask and two distance transforms once per source change.
 
 ## Evidence
 

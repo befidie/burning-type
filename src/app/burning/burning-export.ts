@@ -10,6 +10,8 @@ type ReadonlyToolcraftMediaAssets = readonly ToolcraftMediaAsset[];
 
 import { BurningGlRenderer } from "./burning-gl";
 import {
+  BURNING_IMAGE_TARGET,
+  BURNING_MORPH_IMAGE_TARGET,
   findBurningImageAsset,
   getDecodedBurningImage,
   type BurningImageSource,
@@ -21,17 +23,18 @@ import {
   exportSourcePass,
 } from "./burning-pipeline";
 import { buildBurningSource, getBurningSourceKey } from "./burning-source";
-import { readBurningSettings } from "./burning-values";
+import { getBurningMorphWeight, readBurningSettings } from "./burning-values";
 
 const EXPORT_RENDERER_KEY = "burning-export";
 
 /** Export reuses the bitmap decoded for the live preview of the same durable resource. */
 function resolveExportImage(
   mediaAssets: ReadonlyToolcraftMediaAssets,
-  mode: "image" | "text",
+  mode: string,
+  target: string,
 ): BurningImageSource | null {
   if (mode !== "image") return null;
-  const asset = findBurningImageAsset(mediaAssets);
+  const asset = findBurningImageAsset(mediaAssets, target);
   if (!asset) return null;
   const bitmap = getDecodedBurningImage(asset.resourceRef);
   if (!bitmap) {
@@ -58,12 +61,13 @@ export const burningExportRenderer: ToolcraftProductExportRenderer = {
     const scene = { height: state.canvas.size.height, width: state.canvas.size.width };
     const pixelWidth = Math.max(1, Math.round(frame.width * pixelRatio));
     const pixelHeight = Math.max(1, Math.round(frame.height * pixelRatio));
-    const image = resolveExportImage(state.mediaAssets, settings.source.mode);
-    const sourceKey = `${getBurningSourceKey(settings, scene, image)}|${pixelWidth}x${pixelHeight}`;
+    const image = resolveExportImage(state.mediaAssets, settings.source.mode, BURNING_IMAGE_TARGET);
+    const morphImage = resolveExportImage(state.mediaAssets, settings.morph.mode, BURNING_MORPH_IMAGE_TARGET);
+    const sourceKey = `${getBurningSourceKey(settings, scene, image, morphImage)}|${pixelWidth}x${pixelHeight}`;
     const source = await rendererPipeline.runPass(
       exportSourcePass,
       { "export.source": sourceKey },
-      () => buildBurningSource({ image, pixelHeight, pixelWidth, scene, settings }),
+      () => buildBurningSource({ image, morphImage, pixelHeight, pixelWidth, scene, settings }),
     );
     signal.throwIfAborted();
     const renderer = await rendererPipeline.runPass(
@@ -84,6 +88,8 @@ export const burningExportRenderer: ToolcraftProductExportRenderer = {
           loopLength: state.timeline.durationSeconds * settings.motion.speed,
           mask: source.mask,
           maskRevision: source.maskRevision,
+          morph: source.morph,
+          morphWeight: getBurningMorphWeight(timelineProgress, settings.morph.hold),
           progress: timelineProgress,
           settings,
         },

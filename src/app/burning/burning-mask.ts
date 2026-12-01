@@ -232,3 +232,106 @@ export function getBurningHeatSize(scene: BurningSceneSize): Readonly<{ height: 
     width: Math.max(1, Math.round(scene.width * scale)),
   };
 }
+
+/** Distance range (heat-field pixels) encoded around the 0.5 edge of the morph distance texture. */
+export const BURNING_SDF_RANGE = 64;
+const SDF_INFINITY = 1e20;
+
+/** Felzenszwalb 1D squared distance transform of `f` (length n) into `out`. */
+function distance1d(f: Float64Array, n: number, out: Float64Array, v: Int32Array, z: Float64Array): void {
+  let k = 0;
+  v[0] = 0;
+  z[0] = -SDF_INFINITY;
+  z[1] = SDF_INFINITY;
+  for (let q = 1; q < n; q += 1) {
+    let s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+    while (s <= z[k]) {
+      k -= 1;
+      s = (f[q] + q * q - (f[v[k]] + v[k] * v[k])) / (2 * q - 2 * v[k]);
+    }
+    k += 1;
+    v[k] = q;
+    z[k] = s;
+    z[k + 1] = SDF_INFINITY;
+  }
+  k = 0;
+  for (let q = 0; q < n; q += 1) {
+    while (z[k + 1] < q) k += 1;
+    out[q] = (q - v[k]) * (q - v[k]) + f[v[k]];
+  }
+}
+
+type DistanceScratch = Readonly<{ f: Float64Array; out: Float64Array; v: Int32Array; z: Float64Array }>;
+
+function allocateDistances(length: number): Float64Array {
+  return new Float64Array(length);
+}
+
+function allocateIndices(length: number): Int32Array {
+  return new Int32Array(length);
+}
+
+function createDistanceScratch(size: number): DistanceScratch {
+  return { f: allocateDistances(size), out: allocateDistances(size), v: allocateIndices(size), z: allocateDistances(size + 1) };
+}
+
+/** 1D transform of every column of `grid` in place. */
+function transformColumns(grid: Float64Array, width: number, height: number, scratch: DistanceScratch): void {
+  for (let x = 0; x < width; x += 1) {
+    for (let y = 0; y < height; y += 1) scratch.f[y] = grid[y * width + x];
+    distance1d(scratch.f, height, scratch.out, scratch.v, scratch.z);
+    for (let y = 0; y < height; y += 1) grid[y * width + x] = scratch.out[y];
+  }
+}
+
+/** 1D transform of every row of `grid` in place. */
+function transformRows(grid: Float64Array, width: number, height: number, scratch: DistanceScratch): void {
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) scratch.f[x] = grid[y * width + x];
+    distance1d(scratch.f, width, scratch.out, scratch.v, scratch.z);
+    for (let x = 0; x < width; x += 1) grid[y * width + x] = scratch.out[x];
+  }
+}
+
+/** Squared distance from every pixel to the nearest pixel whose inside flag equals `feature`. */
+function squaredDistanceTo(inside: Uint8Array, width: number, height: number, feature: 0 | 1): Float64Array {
+  const grid = allocateDistances(width * height);
+  for (let index = 0; index < grid.length; index += 1) grid[index] = inside[index] === feature ? 0 : SDF_INFINITY;
+  const scratch = createDistanceScratch(Math.max(width, height));
+  transformColumns(grid, width, height, scratch);
+  transformRows(grid, width, height, scratch);
+  return grid;
+}
+
+/** Inside/outside flags from the mask channel (R) of a packed heat field. */
+function heatInside(heat: BurningHeatField): Uint8Array {
+  const inside = allocateBytes(heat.columns * heat.rows);
+  for (let index = 0; index < inside.length; index += 1) inside[index] = heat.pixels[index * 4] > 127 ? 1 : 0;
+  return inside;
+}
+
+/** Signed distance (inside positive) of one heat-field mask, encoded to 0..255 around 128. */
+function encodedSignedDistance(heat: BurningHeatField): Uint8Array {
+  const inside = heatInside(heat);
+  const toOutside = squaredDistanceTo(inside, heat.columns, heat.rows, 0);
+  const toInside = squaredDistanceTo(inside, heat.columns, heat.rows, 1);
+  const encoded = allocateBytes(inside.length);
+  for (let index = 0; index < inside.length; index += 1) {
+    const signed = inside[index] ? Math.sqrt(toOutside[index]) - 0.5 : 0.5 - Math.sqrt(toInside[index]);
+    encoded[index] = Math.round(Math.min(1, Math.max(0, 0.5 + signed / (2 * BURNING_SDF_RANGE))) * 255);
+  }
+  return encoded;
+}
+
+/** RGBA field (same y-up layout as the heat field): R = source distance, G = morph-target distance. */
+export function buildBurningMorphDistanceField(source: BurningHeatField, target: BurningHeatField): BurningHeatField {
+  const a = encodedSignedDistance(source);
+  const b = encodedSignedDistance(target);
+  const pixels = allocateBytes(a.length * 4);
+  for (let index = 0; index < a.length; index += 1) {
+    pixels[index * 4] = a[index];
+    pixels[index * 4 + 1] = b[index];
+    pixels[index * 4 + 3] = 255;
+  }
+  return { columns: source.columns, pixels, rows: source.rows };
+}

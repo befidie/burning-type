@@ -13,6 +13,8 @@ export const BURNING_DEFAULT_BACKGROUND = "#0B0B0B";
 export type BurningBlendMode = "union" | "xor";
 export type BurningSourceMode = "image" | "text";
 export type BurningImageMask = "alpha" | "dark" | "light";
+export type BurningMorphMode = "image" | "off" | "text";
+export const BURNING_DEFAULT_MORPH_TEXT = "BURN";
 
 export type BurningTypography = Readonly<{
   color: string;
@@ -33,6 +35,14 @@ export type BurningSettings = Readonly<{
     protect: number;
   }>;
   embers: number;
+  morph: Readonly<{
+    hold: number;
+    imageMask: BurningImageMask;
+    imageScale: number;
+    melt: number;
+    mode: BurningMorphMode;
+    text: string;
+  }>;
   source: Readonly<{
     imageMask: BurningImageMask;
     imageScale: number;
@@ -78,6 +88,10 @@ function readString(value: unknown, fallback: string): string {
   return typeof value === "string" ? value : fallback;
 }
 
+function readImageMask(value: unknown): BurningImageMask {
+  return value === "light" || value === "dark" ? value : "alpha";
+}
+
 function readTypography(value: unknown): BurningTypography {
   if (!value || typeof value !== "object") return BURNING_DEFAULT_TYPOGRAPHY;
   const record = value as Record<string, unknown>;
@@ -104,11 +118,16 @@ export function readBurningSettings(
       protect: readNumber(values["appearance.protect"], 0.8),
     },
     embers: readNumber(values["embers.amount"], 0.62),
+    morph: {
+      hold: readNumber(values["morph.hold"], 0.4),
+      imageMask: readImageMask(values["morph.imageMask"]),
+      imageScale: readNumber(values["morph.imageScale"], 0.6),
+      melt: readNumber(values["morph.melt"], 0.5),
+      mode: values["morph.mode"] === "text" || values["morph.mode"] === "image" ? values["morph.mode"] : "off",
+      text: readString(values["morph.text"], BURNING_DEFAULT_MORPH_TEXT),
+    },
     source: {
-      imageMask:
-        values["source.imageMask"] === "light" || values["source.imageMask"] === "dark"
-          ? values["source.imageMask"]
-          : "alpha",
+      imageMask: readImageMask(values["source.imageMask"]),
       imageScale: readNumber(values["source.imageScale"], 0.6),
       mode: values["source.mode"] === "image" ? "image" : "text",
     },
@@ -132,6 +151,29 @@ export function readBurningSettings(
       typography: readTypography(values["text.typography"]),
     },
   };
+}
+
+/** Settings for the morph target: the same composition with the second source swapped in. */
+export function getBurningMorphTargetSettings(settings: BurningSettings): BurningSettings | null {
+  const { morph } = settings;
+  if (morph.mode === "off") return null;
+  return {
+    ...settings,
+    source: { imageMask: morph.imageMask, imageScale: morph.imageScale, mode: morph.mode },
+    text: { ...settings.text, content: morph.text },
+  };
+}
+
+/**
+ * Morph weight over one seamless loop: 0 shows the source, 1 the morph target.
+ * The raised cosine goes source → target → source, so progress 0 and 1 match; `hold`
+ * is the share of each half spent resting on a shape.
+ */
+export function getBurningMorphWeight(progress: number, hold: number): number {
+  const wave = 0.5 - 0.5 * Math.cos(2 * Math.PI * progress);
+  const edge = Math.min(0.49, Math.max(0, hold) / 2);
+  const x = Math.min(1, Math.max(0, (wave - edge) / (1 - 2 * edge)));
+  return x * x * (3 - 2 * x);
 }
 
 const LETTER_SPACING_EM: Readonly<Record<string, number>> = {

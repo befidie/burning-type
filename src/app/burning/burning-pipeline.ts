@@ -26,6 +26,7 @@ type BurningPasses = {
 /** Targets whose edits rebuild the text mask and the wind-dragged flame source field. */
 export const BURNING_SOURCE_DRAG_TARGETS = [
   "fire.base",
+  "morph.imageScale",
   "source.imageScale",
   "fire.height",
   "motion.windAngle",
@@ -42,11 +43,16 @@ export const BURNING_UNIFORM_DRAG_TARGETS = [
   "fire.seed",
   "fire.softness",
   "fire.turbulence",
+  "morph.hold",
+  "morph.melt",
   "motion.bend",
   "motion.speed",
 ] as const;
 
 export const BURNING_SOURCE_CHANGE_TARGETS = [
+  "morph.imageMask",
+  "morph.mode",
+  "morph.text",
   "source.imageMask",
   "source.mode",
   "text.content",
@@ -113,7 +119,7 @@ export const burningRendererPipelineDescriptor = {
         invalidates: previewPasses,
         mustNotInvalidate: ["preview-renderer"],
         retainedAccesses: ["preview-renderer"],
-        targets: ["source.image"],
+        targets: ["source.image", "morph.image"],
       },
       {
         interaction: "timeline-playback",

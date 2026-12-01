@@ -30,6 +30,27 @@ export const appControlSectionInventory: readonly ToolcraftControlSectionInvento
     title: "Source",
   },
   {
+    entity: "Morph target",
+    entityId: "morph-target",
+    finiteSelectors: [
+      {
+        affectedTargets: [],
+        reason: "Off, Text or Image decides whether the burning shape melts into a second text or image over the loop.",
+        role: "branch",
+        target: "morph.mode",
+      },
+      {
+        reason: "Mask from changes which morph-image pixels burn.",
+        role: "parameter",
+        target: "morph.imageMask",
+      },
+    ],
+    groupingReason: "The second shape and its timing together define what the burning source melts into and how.",
+    id: "morph",
+    targets: ["morph.mode", "morph.text", "morph.image", "morph.imageMask", "morph.imageScale", "morph.hold", "morph.melt"],
+    title: "Morph",
+  },
+  {
     entity: "Text placement",
     entityId: "text-placement",
     finiteSelectors: [],

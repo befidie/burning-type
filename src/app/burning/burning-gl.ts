@@ -1,5 +1,6 @@
 import { BURNING_FRAGMENT_SHADER, BURNING_VERTEX_SHADER } from "./burning-shader";
 import type { BurningHeatField } from "./burning-mask";
+import type { BurningMorphSource } from "./burning-source";
 import { hexToRgb, type BurningSettings } from "./burning-values";
 
 export type BurningFrameInput = Readonly<{
@@ -8,6 +9,10 @@ export type BurningFrameInput = Readonly<{
   loopLength: number;
   mask: OffscreenCanvas;
   maskRevision: string;
+  /** Morph target, or null when Morph is off. */
+  morph: BurningMorphSource | null;
+  /** Loop weight from the source (0) to the morph target (1). */
+  morphWeight: number;
   progress: number;
   settings: BurningSettings;
 }>;
@@ -15,7 +20,8 @@ export type BurningFrameInput = Readonly<{
 const UNIFORMS = [
   "uMask", "uHeat", "uRes", "uProgress", "uLoopLength", "uAmount", "uWarp", "uScale",
   "uAngle", "uBend", "uEmbers", "uSoft", "uSeed", "uGrain", "uProtect", "uBlend",
-  "uTextColor", "uFireColor", "uTextAlpha",
+  "uTextColor", "uFireColor", "uTextAlpha", "uMaskB", "uHeatB", "uSdf", "uMorphOn", "uMorph",
+  "uPulse", "uMelt",
 ] as const;
 
 type UniformName = (typeof UNIFORMS)[number];
@@ -53,9 +59,15 @@ export class BurningGlRenderer {
   private readonly buffer: WebGLBuffer;
   private readonly maskTexture: WebGLTexture;
   private readonly heatTexture: WebGLTexture;
+  private readonly maskTextureB: WebGLTexture;
+  private readonly heatTextureB: WebGLTexture;
+  private readonly sdfTexture: WebGLTexture;
   private readonly uniforms: Readonly<Record<UniformName, WebGLUniformLocation | null>>;
   private maskRevision = "";
   private heatRevision = "";
+  private maskRevisionB = "";
+  private heatRevisionB = "";
+  private sdfRevision = "";
   private disposed = false;
 
   constructor(canvas: HTMLCanvasElement | OffscreenCanvas) {
@@ -91,6 +103,9 @@ export class BurningGlRenderer {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     this.maskTexture = createTexture(gl);
     this.heatTexture = createTexture(gl);
+    this.maskTextureB = createTexture(gl);
+    this.heatTextureB = createTexture(gl);
+    this.sdfTexture = createTexture(gl);
     this.uniforms = Object.fromEntries(
       UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)]),
     ) as Record<UniformName, WebGLUniformLocation | null>;
@@ -104,23 +119,21 @@ export class BurningGlRenderer {
     gl.viewport(0, 0, width, height);
     gl.useProgram(this.program);
 
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.maskTexture);
-    if (input.maskRevision !== this.maskRevision) {
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, input.mask);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      this.maskRevision = input.maskRevision;
-    }
-    gl.activeTexture(gl.TEXTURE1);
-    gl.bindTexture(gl.TEXTURE_2D, this.heatTexture);
-    if (input.heatRevision !== this.heatRevision) {
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texImage2D(
-        gl.TEXTURE_2D, 0, gl.RGBA, input.heat.columns, input.heat.rows, 0,
-        gl.RGBA, gl.UNSIGNED_BYTE, input.heat.pixels,
-      );
-      this.heatRevision = input.heatRevision;
+    this.maskRevision = this.uploadMask(0, this.maskTexture, input.mask, input.maskRevision, this.maskRevision);
+    this.heatRevision = this.uploadField(1, this.heatTexture, input.heat, input.heatRevision, this.heatRevision);
+    const morph = input.morph;
+    if (morph) {
+      this.maskRevisionB = this.uploadMask(2, this.maskTextureB, morph.mask, morph.maskRevision, this.maskRevisionB);
+      this.heatRevisionB = this.uploadField(3, this.heatTextureB, morph.heat, morph.heatRevision, this.heatRevisionB);
+      this.sdfRevision = this.uploadField(4, this.sdfTexture, morph.distance, morph.distanceRevision, this.sdfRevision);
+    } else {
+      // Off: the morph samplers read the source textures; their uniforms are never mixed in.
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D, this.maskTexture);
+      gl.activeTexture(gl.TEXTURE3);
+      gl.bindTexture(gl.TEXTURE_2D, this.heatTexture);
+      gl.activeTexture(gl.TEXTURE4);
+      gl.bindTexture(gl.TEXTURE_2D, this.heatTexture);
     }
 
     const { appearance, embers, fire, motion, text } = input.settings;
@@ -144,6 +157,14 @@ export class BurningGlRenderer {
     gl.uniform3fv(u.uTextColor, hexToRgb(text.typography.color));
     gl.uniform3fv(u.uFireColor, hexToRgb(appearance.fireColor));
     gl.uniform1f(u.uTextAlpha, Math.min(1, Math.max(0, text.typography.opacity / 100)));
+    const weight = morph ? Math.min(1, Math.max(0, input.morphWeight)) : 0;
+    gl.uniform1i(u.uMaskB, 2);
+    gl.uniform1i(u.uHeatB, 3);
+    gl.uniform1i(u.uSdf, 4);
+    gl.uniform1f(u.uMorphOn, morph ? 1 : 0);
+    gl.uniform1f(u.uMorph, weight);
+    gl.uniform1f(u.uPulse, Math.sin(Math.PI * weight));
+    gl.uniform1f(u.uMelt, input.settings.morph.melt);
 
     const location = gl.getAttribLocation(this.program, "p");
     gl.bindBuffer(gl.ARRAY_BUFFER, this.buffer);
@@ -157,6 +178,29 @@ export class BurningGlRenderer {
       this.pending = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
     }
     gl.flush();
+  }
+
+  /** Binds `texture` on `unit` and uploads the canvas mask when its revision changed. */
+  private uploadMask(unit: number, texture: WebGLTexture, mask: OffscreenCanvas, revision: string, current: string): string {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    if (revision === current) return current;
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mask);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    return revision;
+  }
+
+  /** Binds `texture` on `unit` and uploads the y-up RGBA field when its revision changed. */
+  private uploadField(unit: number, texture: WebGLTexture, field: BurningHeatField, revision: string, current: string): string {
+    const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    if (revision === current) return current;
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, field.columns, field.rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, field.pixels);
+    return revision;
   }
 
   /** True while the previous frame is still executing on the GPU (WebGL2 fence). */
@@ -179,6 +223,9 @@ export class BurningGlRenderer {
     this.pending = null;
     gl.deleteTexture(this.maskTexture);
     gl.deleteTexture(this.heatTexture);
+    gl.deleteTexture(this.maskTextureB);
+    gl.deleteTexture(this.heatTextureB);
+    gl.deleteTexture(this.sdfTexture);
     gl.deleteBuffer(this.buffer);
     gl.deleteProgram(this.program);
     gl.getExtension("WEBGL_lose_context")?.loseContext();

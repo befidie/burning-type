@@ -3,6 +3,7 @@ import type { ToolcraftControlSchema } from "@/toolcraft/runtime";
 import {
   BURNING_DEFAULT_BACKGROUND,
   BURNING_DEFAULT_FOREGROUND,
+  BURNING_DEFAULT_MORPH_TEXT,
   BURNING_DEFAULT_TEXT,
 } from "./burning-values";
 
@@ -119,6 +120,113 @@ export const textSection = {
   },
   id: "source",
   title: "Source",
+} as const satisfies Section;
+
+const MORPH_SOURCE_REASON =
+  "Builds the morph target's mask, flame source and distance fields once; the loop then blends them on the GPU.";
+const morphOn = { all: [{ notEquals: "off", target: "morph.mode" }], mode: "conditional" } as const;
+const morphText = { all: [{ equals: "text", target: "morph.mode" }], mode: "conditional" } as const;
+const morphImage = { all: [{ equals: "image", target: "morph.mode" }], mode: "conditional" } as const;
+
+export const morphSection = {
+  controls: {
+    mode: {
+      applicability: always,
+      defaultValue: "off",
+      description:
+        "Over each timeline loop the burning shape melts from the source into this text or image and back; the flames follow the shape.",
+      label: "Morph to",
+      options: [
+        { label: "Off", value: "off" },
+        { label: "Text", value: "text" },
+        { label: "Image", value: "image" },
+      ],
+      target: "morph.mode",
+      type: "segmented",
+      performanceReason: MORPH_SOURCE_REASON,
+      performanceRole: "responsiveness",
+    },
+    text: {
+      applicability: morphText,
+      defaultValue: BURNING_DEFAULT_MORPH_TEXT,
+      description: "Uses the Source typography.",
+      label: "Morph text",
+      target: "morph.text",
+      textValueKind: "multiline",
+      type: "code",
+      performanceReason: MORPH_SOURCE_REASON,
+      performanceRole: "responsiveness",
+    },
+    image: {
+      applicability: morphImage,
+      assetKind: "image",
+      label: "Morph image",
+      target: "morph.image",
+      type: "fileDrop",
+      performanceReason:
+        "Decodes the upload once, then rasterizes it into the morph target's mask and flame source.",
+      performanceRole: "responsiveness",
+    },
+    imageMask: {
+      applicability: morphImage,
+      defaultValue: "alpha",
+      description: "Which pixels of the morph image burn: opaque, light or dark pixels.",
+      label: "Mask from",
+      options: [
+        { label: "Alpha", value: "alpha" },
+        { label: "Light", value: "light" },
+        { label: "Dark", value: "dark" },
+      ],
+      target: "morph.imageMask",
+      type: "segmented",
+      performanceReason: MORPH_SOURCE_REASON,
+      performanceRole: "responsiveness",
+    },
+    imageScale: {
+      applicability: morphImage,
+      defaultValue: 0.6,
+      description: "Largest share of the canvas width or height the morph image may fill.",
+      label: "Image size",
+      max: 1,
+      min: 0.1,
+      sliderValueKind: "continuous",
+      step: 0.01,
+      target: "morph.imageScale",
+      type: "slider",
+      performanceReason: MORPH_SOURCE_REASON,
+      performanceRole: "responsiveness",
+    },
+    hold: {
+      applicability: morphOn,
+      defaultValue: 0.4,
+      description: "Share of the loop spent resting on each shape; the rest is the melt between them.",
+      label: "Hold",
+      max: 0.9,
+      min: 0,
+      sliderValueKind: "continuous",
+      step: 0.01,
+      target: "morph.hold",
+      type: "slider",
+      performanceReason: UNIFORM_REASON,
+      performanceRole: "responsiveness",
+    },
+    melt: {
+      applicability: morphOn,
+      defaultValue: 0.5,
+      description: "How ragged the shape edge gets while it melts, and how much the flames flare during the change.",
+      label: "Melt",
+      max: 1,
+      min: 0,
+      sliderValueKind: "continuous",
+      step: 0.01,
+      target: "morph.melt",
+      type: "slider",
+      performanceReason: UNIFORM_REASON,
+      performanceRole: "responsiveness",
+    },
+  },
+  id: "morph",
+  title: "Morph",
 } as const satisfies Section;
 
 export const placementSection = {

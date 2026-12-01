@@ -3,6 +3,7 @@ import type { ToolcraftMediaAsset, ToolcraftMediaTransform } from "@/toolcraft/r
 import type { BurningImageMask, BurningSettings } from "./burning-values";
 
 export const BURNING_IMAGE_TARGET = "source.image";
+export const BURNING_MORPH_IMAGE_TARGET = "morph.image";
 
 export type BurningImageSource = Readonly<{
   bitmap: ImageBitmap;
@@ -19,12 +20,13 @@ const decodedImages = new Map<string, ImageBitmap>();
 
 export function findBurningImageAsset(
   mediaAssets: readonly ToolcraftMediaAsset[],
+  target: string = BURNING_IMAGE_TARGET,
 ): ReadyImageAsset | null {
   for (let index = mediaAssets.length - 1; index >= 0; index -= 1) {
     const asset = mediaAssets[index];
     if (
       asset?.assetKind === "image" &&
-      asset.sourceTarget === BURNING_IMAGE_TARGET &&
+      asset.sourceTarget === target &&
       asset.lifecycle === "ready"
     ) {
       return asset as ReadyImageAsset;

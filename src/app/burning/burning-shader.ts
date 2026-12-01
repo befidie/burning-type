@@ -7,6 +7,13 @@
  * - uHeat.b  — softened text mask used to keep letter interiors readable.
  * - uHeat.a  — longer wind smear that bounds where embers may appear.
  *
+ * - uMaskB/uHeatB — the same two textures for the morph target (bound to the source when off).
+ * - uSdf.rg — signed distance of the source (r) and morph target (g), 0.5 at the edge.
+ *
+ * Morph: uMorph is the loop weight (0 source → 1 target), uPulse = sin(pi * uMorph). The flame
+ * fields are blended, and the letters follow the blended distance field with melt noise in the
+ * middle of the change; at both ends the crisp masks are used unchanged.
+ *
  * Output is a premultiplied transparent foreground; the runtime owns the background.
  * The loop is seamless: the flame field is evaluated at time t and t - L and blended
  * with a variance-preserving quarter-circle weight, so progress 0 and 1 are identical.
@@ -25,6 +32,10 @@ precision highp float;
 varying vec2 uv;
 uniform sampler2D uMask;
 uniform sampler2D uHeat;
+uniform sampler2D uMaskB;
+uniform sampler2D uHeatB;
+uniform sampler2D uSdf;
+uniform float uMorphOn, uMorph, uPulse, uMelt;
 uniform vec2 uRes;
 uniform float uProgress, uLoopLength;
 uniform float uAmount, uWarp, uScale, uAngle, uBend, uEmbers, uSoft, uSeed, uGrain, uProtect, uBlend;
@@ -50,6 +61,12 @@ float fbm3(vec2 p) {
   return v / 0.875;
 }
 
+vec4 heatAt(vec2 p) {
+  vec4 a = texture2D(uHeat, p);
+  if (uMorphOn < 0.5) return a;
+  return mix(a, texture2D(uHeatB, p), uMorph);
+}
+
 float flameField(float t) {
   float aspect = uRes.x / uRes.y;
   vec2 st = vec2(uv.x * aspect, uv.y);
@@ -59,14 +76,14 @@ float flameField(float t) {
   vec2 fc = vec2(dot(st, Wp), dot(st, Wd)) + s;
   vec2 toUV = vec2(1.0 / aspect, 1.0);
 
-  vec4 h = texture2D(uHeat, uv);
+  vec4 h = heatAt(uv);
   float far0 = 1.0 - h.g;
 
   vec2 q = fc * uScale * vec2(0.9, 0.42) - vec2(0.0, t * 1.15);
   vec2 w = vec2(fbm3(q), fbm3(q * 1.13 + vec2(5.2, 1.3))) - 0.5;
   vec2 dispSt = (w.x * Wp * 1.4 + w.y * Wd * 0.6) * uWarp * 2.0 * (0.15 + 1.6 * far0);
   dispSt -= Wp * far0 * far0 * uBend;
-  float heat = texture2D(uHeat, uv + dispSt * toUV).g;
+  float heat = heatAt(uv + dispSt * toUV).g;
   float far = 1.0 - heat;
 
   vec2 q2 = fc * uScale * vec2(1.9, 0.75) + w * 2.2 - vec2(0.0, t * 2.3);
@@ -84,10 +101,10 @@ float flameField(float t) {
   float vein = 1.0 - abs(2.0 * fbm3(q2 * vec2(2.3, 1.1) + vec2(3.9, -t * 1.4)) - 1.0);
   field -= smoothstep(0.90, 0.97, vein) * 0.5 * smoothstep(0.0, 0.2, far);
   field *= gate;
-  float v = field - mix(1.15, 0.45, uAmount);
+  float v = field - mix(1.15, 0.45, uAmount) + uPulse * uMelt * 0.22;
   v -= h.b * uProtect;
 
-  float reach = texture2D(uHeat, uv + dispSt * toUV * 1.5).a;
+  float reach = heatAt(uv + dispSt * toUV * 1.5).a;
   vec2 qe = fc * uScale * vec2(9.0, 5.0) + w * 4.0 + w2 * 2.0 - vec2(0.0, t * 4.2);
   float ne = fbm(qe);
   float eThr = mix(1.0, 0.60, uEmbers);
@@ -102,7 +119,19 @@ void main() {
   float v = flameField(t) * cos(theta) + flameField(t - uLoopLength) * sin(theta);
   float edge = max(uSoft, 0.0015);
   float fire = smoothstep(-edge, edge, v);
-  float txt = smoothstep(0.45, 0.55, texture2D(uMask, uv).r);
+  float maskA = texture2D(uMask, uv).r;
+  float txt = smoothstep(0.45, 0.55, maskA);
+  if (uMorphOn > 0.5) {
+    float crisp = smoothstep(0.45, 0.55, mix(maskA, texture2D(uMaskB, uv).r, uMorph));
+    vec2 sdf = texture2D(uSdf, uv).rg;
+    float aspect = uRes.x / uRes.y;
+    vec2 mq = vec2(uv.x * aspect, uv.y) * uScale * 1.6 + vec2(uSeed * 0.7, -t * 0.5);
+    float melt = (fbm3(mq) - 0.5) * uMelt * 0.12 * uPulse;
+    float d = mix(sdf.r, sdf.g, uMorph) - 0.5 + melt;
+    float px = 0.6 / max(uRes.y, 1.0) * 1024.0 / 128.0;
+    float shaped = smoothstep(-px, px, d);
+    txt = mix(crisp, shaped, smoothstep(0.0, 0.35, uPulse));
+  }
 
   vec3 color;
   float alpha;

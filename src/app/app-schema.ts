@@ -13,6 +13,7 @@ import {
   embersSection,
   fireLookSection,
   flamesSection,
+  morphSection,
   placementSection,
   textSection,
   windSection,
@@ -41,6 +42,7 @@ export const appSchema = defineToolcraft({
       controls: {
         sections: [
           textSection,
+          morphSection,
           placementSection,
           flamesSection,
           windSection,

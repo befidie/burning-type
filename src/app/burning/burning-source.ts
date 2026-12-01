@@ -6,6 +6,7 @@ import {
 } from "./burning-image";
 import {
   buildBurningHeatField,
+  buildBurningMorphDistanceField,
   readBurningMask,
   createBurningCanvas,
   drawBurningText,
@@ -14,19 +15,32 @@ import {
   type BurningHeatField,
   type BurningSceneSize,
 } from "./burning-mask";
-import type { BurningSettings } from "./burning-values";
+import { getBurningMorphTargetSettings, type BurningSettings } from "./burning-values";
 
-export type BurningSource = Readonly<{
+type BurningShape = Readonly<{
   family: string;
-  text: BurningSettings["text"];
   heat: BurningHeatField;
   heatRevision: string;
   mask: OffscreenCanvas;
   maskRevision: string;
 }>;
 
+/** Second shape the source melts into over the loop, plus both signed distance fields. */
+export type BurningMorphSource = BurningShape &
+  Readonly<{
+    distance: BurningHeatField;
+    distanceRevision: string;
+  }>;
+
+export type BurningSource = BurningShape &
+  Readonly<{
+    morph: BurningMorphSource | null;
+    text: BurningSettings["text"];
+  }>;
+
 export type BurningSourceRequest = Readonly<{
   image: BurningImageSource | null;
+  morphImage?: BurningImageSource | null;
   pixelHeight: number;
   pixelWidth: number;
   scene: BurningSceneSize;
@@ -38,6 +52,17 @@ export function getBurningSourceKey(
   settings: BurningSettings,
   scene: BurningSceneSize,
   image: BurningImageSource | null = null,
+  morphImage: BurningImageSource | null = null,
+): string {
+  const morph = getBurningMorphTargetSettings(settings);
+  const base = getBurningShapeKey(settings, scene, image);
+  return morph ? `${base}>${getBurningShapeKey(morph, scene, morphImage)}` : base;
+}
+
+function getBurningShapeKey(
+  settings: BurningSettings,
+  scene: BurningSceneSize,
+  image: BurningImageSource | null,
 ): string {
   const imageMode = settings.source.mode === "image";
   return JSON.stringify([
@@ -53,13 +78,10 @@ export function getBurningSourceKey(
   ]);
 }
 
-export async function buildBurningSource({
-  image,
-  pixelHeight,
-  pixelWidth,
-  scene,
-  settings,
-}: BurningSourceRequest): Promise<BurningSource> {
+async function buildBurningShape(
+  { image, pixelHeight, pixelWidth, scene }: Omit<BurningSourceRequest, "settings">,
+  settings: BurningSettings,
+): Promise<BurningShape> {
   const imageMode = settings.source.mode === "image";
   const typography = settings.text.typography;
   const family = imageMode
@@ -96,13 +118,29 @@ export async function buildBurningSource({
   heatCanvas.width = 1;
   heatCanvas.height = 1;
 
-  const key = getBurningSourceKey(settings, scene, image);
+  const key = getBurningShapeKey(settings, scene, image);
   return {
     family,
-    text: settings.text,
     heat,
     heatRevision: `${key}|heat`,
     mask,
     maskRevision: `${key}|${maskSize.width}x${maskSize.height}|${family}`,
+  };
+}
+
+export async function buildBurningSource(request: BurningSourceRequest): Promise<BurningSource> {
+  const { settings } = request;
+  const shape = await buildBurningShape(request, settings);
+  const target = getBurningMorphTargetSettings(settings);
+  if (!target) return { ...shape, morph: null, text: settings.text };
+  const morphShape = await buildBurningShape({ ...request, image: request.morphImage ?? null }, target);
+  return {
+    ...shape,
+    morph: {
+      ...morphShape,
+      distance: buildBurningMorphDistanceField(shape.heat, morphShape.heat),
+      distanceRevision: `${shape.heatRevision}>${morphShape.heatRevision}|distance`,
+    },
+    text: settings.text,
   };
 }
