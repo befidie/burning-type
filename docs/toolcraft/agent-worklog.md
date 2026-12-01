@@ -117,6 +117,7 @@ Active change: burning-type-burn-into-fire
 - Changed owner: Burn Into Fire section (`dissolve.amount`, `dissolve.reach`) in `burning-controls.ts`/inventory/values, `burning-shader.ts` (letter melt), `burning-gl.ts` uniforms, pipeline uniform targets, acceptance rows, `e2e/product-dissolve.spec.ts`, `app-defaults.json` (Amount 0.45, Reach 0.45 for the saved default).
 - User-visible result: Letter tops grow thin flame tongues cut from the wind-smeared flame source and get streaky burn holes, driven by the same seamless t / t − L noise blend as the flames, so letters and flames read as one burning shape that changes every frame. Works with images and with Morph (it follows the morph blend). Authored default Amount 0 keeps the reference look.
 - Verification: product Vitest; `npm run test:feature` for dissolve.amount, dissolve.reach, morph.mode, text.content (10 passed); visual frames of the saved and reference compositions.
+- Follow-up fix ("lửa bị clip cắt mất"): flat cuts removed — tongues taper to points with noise-varying length, the 8-bit falloff threshold is dithered, burn depth is ragged, and the letter outline ripples with a smooth heat-haze warp weighted by the flame-source field (letter bottoms stay crisp per Flame base).
 - Risks: High Amount with large Reach can make the top line hard to read; the lower share of the text block excluded by Flame base does not melt.
 
 ## Evidence

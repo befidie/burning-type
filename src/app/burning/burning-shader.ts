@@ -126,8 +126,8 @@ float maskAt(vec2 p) {
   return mix(a, texture2D(uMaskB, p).r, uMorph);
 }
 
-/** Letter-melt noise: x = thin rising ridges (tongues), y = streaks (burn holes). */
-vec2 meltNoise(float t) {
+/** Letter-melt noise: x = thin rising ridges (tongues), y = streaks (burn holes), zw = smooth warp. */
+vec4 meltNoise(float t) {
   float aspect = uRes.x / uRes.y;
   vec2 st = vec2(uv.x * aspect, uv.y);
   vec2 Wd = vec2(sin(uAngle), cos(uAngle));
@@ -137,7 +137,8 @@ vec2 meltNoise(float t) {
   vec2 w = vec2(fbm3(q * 0.7 + vec2(3.1, -t * 0.7)), fbm3(q * 0.7 + vec2(9.4, -t * 0.9))) - 0.5;
   float ridge = 1.0 - abs(2.0 * fbm3(q + w * 1.6) - 1.0);
   float streak = fbm3(q * vec2(1.7, 1.3) + vec2(4.2, -t * 0.5) + w);
-  return vec2(ridge, streak);
+  vec2 qs = fc * uScale * vec2(0.9, 0.45) - vec2(0.0, t * 1.2);
+  return vec4(ridge, streak, fbm3(qs + vec2(1.3, 7.7)), fbm3(qs + vec2(6.1, 2.9)));
 }
 
 void main() {
@@ -163,18 +164,35 @@ void main() {
   if (uDissolve > 0.001) {
     // Seamless, variance-normalised melt noise (same loop blend as the flames).
     float c = cos(theta), s = sin(theta);
-    vec2 mn = (meltNoise(t) * c + meltNoise(t - uLoopLength) * s - 0.5 * (c + s)) / sqrt(c * c + s * s) + 0.5;
+    vec4 mn = (meltNoise(t) * c + meltNoise(t - uLoopLength) * s - 0.5 * (c + s)) / sqrt(c * c + s * s) + 0.5;
     float aspect = uRes.x / uRes.y;
     vec2 up = normalize(vec2(sin(uAngle) / aspect, cos(uAngle)));
     float reach = uDissolveReach * 0.2;
-    // Tongues: the wind-smeared source field (heat.g falls off linearly above the letter tops
-    // over Height) is cut at a noise-driven length, so thin ridges grow out of the tops.
-    float tongueLength = uDissolve * reach * smoothstep(0.76, 0.98, mn.x);
+    // Heat haze: the letter outline itself bends with the flame noise where the letters burn,
+    // so the cap line ripples into the fire instead of staying a straight cut.
+    if (uMorphOn < 0.5) {
+      vec2 side = vec2(up.y, -up.x);
+      // Flame-source weight: 1 where letters emit flames, fading smoothly towards Flame base.
+      float nearTop = heatAt(uv).g;
+      vec2 haze = (side * (mn.z - 0.5) * 0.5 + up * (mn.w - 0.5) * 1.8) * uDissolve * reach * 0.8 * nearTop;
+      txt = smoothstep(0.45, 0.55, maskAt(uv + haze));
+    }
+    // Tongues: heat.g falls off linearly above the letter tops over Height, so (1 - g) * Height is
+    // the distance above the top. Each ridge gets its own noisy length, and the ridge threshold
+    // rises with height so every tongue tapers to a point instead of being cut flat.
     float g = heatAt(uv).g;
-    float edgeG = 1.0 - tongueLength / max(uFireHeight, 0.05);
-    float tongue = smoothstep(edgeG - 0.004, edgeG + 0.004, g) * step(0.0005, tongueLength);
-    // Burn holes: streaks eat into the strokes just below the letter tops.
-    float topBand = 1.0 - smoothstep(0.3, 0.7, maskAt(uv + up * reach * 0.3));
+    float above = (1.0 - g) * max(uFireHeight, 0.05);
+    float tongueLength = uDissolve * reach * (0.25 + 0.95 * mn.y) * smoothstep(0.55, 0.9, mn.x);
+    float height01 = above / max(tongueLength, 1e-4);
+    float need = 0.66 + 0.32 * height01;
+    // heat.g is 8-bit, so height01 is quantised; dither the taper with smooth noise to hide steps.
+    height01 += (mn.z - 0.5) * 0.35;
+    need = 0.66 + 0.32 * height01;
+    float tongue = smoothstep(need - 0.03, need + 0.03, mn.x) * (1.0 - smoothstep(0.8, 1.05, height01));
+    tongue *= step(0.0005, tongueLength) * step(0.002, g);
+    // Burn holes: streaks eat into the strokes below the letter tops to a ragged, noisy depth.
+    float depth = reach * (0.05 + 0.45 * mn.w);
+    float topBand = 1.0 - smoothstep(0.35, 0.65, maskAt(uv + up * depth));
     float eat = topBand * smoothstep(1.0 - uDissolve * 0.35, 1.03 - uDissolve * 0.35, mn.y);
     txt = max(txt * (1.0 - eat), tongue * (1.0 - eat));
   }
